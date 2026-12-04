@@ -1,1 +1,19 @@
 .env.local
+# Dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Build
+build/
+dist/
+
+# Logs
+*.log
