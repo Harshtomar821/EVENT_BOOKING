@@ -4,11 +4,39 @@ import { getTicketPriceInr } from "@/lib/pricing";
 import { createRegistration } from "@/lib/store";
 import { isVerificationTokenValid, normalizePhone, OtpConfigurationError } from "@/lib/otp";
 import { registrationSchema } from "@/lib/validations";
-import { createQunoOrder, createQunoRazorpayOrder, createQunoUpiIntent } from "@/lib/quno";
+import {
+  createQunoOrder,
+  createQunoRazorpayOrder,
+  createQunoUpiIntent,
+  createQunoUserProfileAddress,
+  getQunoShippingAddresses,
+  updateQunoUserProfile,
+} from "@/lib/quno";
 import type { CreateOrderResponse } from "@/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+const DEFAULT_SHIPPING_ADDRESS = {
+  houseNumber: "2",
+  apartmentName: "Sagar taal road",
+  city: "Gwalior",
+  state: "Madhya Pradesh",
+  pinCode: 474001,
+  addressType: 0,
+  isPrimary: false,
+};
+
+function isDefaultShippingAddress(address: Awaited<ReturnType<typeof getQunoShippingAddresses>>[number]) {
+  const info = address.addressInfo;
+  return (
+    info.houseNumber.trim() === DEFAULT_SHIPPING_ADDRESS.houseNumber &&
+    info.apartmentName.trim().toLowerCase() === DEFAULT_SHIPPING_ADDRESS.apartmentName.toLowerCase() &&
+    info.city.trim().toLowerCase() === DEFAULT_SHIPPING_ADDRESS.city.toLowerCase() &&
+    info.state.trim().toLowerCase() === DEFAULT_SHIPPING_ADDRESS.state.toLowerCase() &&
+    String(info.pinCode) === String(DEFAULT_SHIPPING_ADDRESS.pinCode)
+  );
+}
 
 export async function POST(req: Request) {
   let body: unknown;
@@ -47,6 +75,7 @@ export async function POST(req: Request) {
     throw error;
   }
 
+  let step = "read Quno login";
   try {
     const cookieStore = await cookies();
     const accessToken = cookieStore.get("quno_access_token")?.value;
@@ -59,8 +88,26 @@ export async function POST(req: Request) {
     const totalInr = ticketPrice * data.tickets;
     const amountPaise = totalInr * 100;
     const receipt = `CART_${Date.now()}`;
+    step = "UpdateUserProfile";
+    await updateQunoUserProfile(accessToken, userId, data.fullName);
+    step = "getuseraddresses";
+    let shippingAddress = (await getQunoShippingAddresses(accessToken, userId))
+      .find(isDefaultShippingAddress);
+    if (!shippingAddress) {
+      step = "createuserprofileaddresses";
+      await createQunoUserProfileAddress(accessToken, userId, DEFAULT_SHIPPING_ADDRESS);
+      step = "getuseraddresses after creating address";
+      shippingAddress = (await getQunoShippingAddresses(accessToken, userId))
+        .find(isDefaultShippingAddress);
+    }
+    if (!shippingAddress) {
+      throw new Error("Quno did not return the configured shipping address.");
+    }
+
+    step = "CreateNewOrderV2";
     const qunoOrder = await createQunoOrder(accessToken, {
       userId,
+      fullName: data.fullName,
       couponDiscount: 0,
       couponId: null,
       orderSource: 6,
@@ -71,7 +118,7 @@ export async function POST(req: Request) {
         categoryCode: "WINTER",
       }],
       razorpaySignature: null,
-      shippingAddressId: "faebd459-2aeb-4eee-a0b8-c07b5ce79d8b",
+      shippingAddressId: shippingAddress.addressId,
       shippingChargesId: "a252d07a-b5f3-4d44-9dc8-f26846908463",
       totalOrderAmount: totalInr,
       totalPayment: totalInr,
@@ -93,6 +140,7 @@ export async function POST(req: Request) {
       transactionReferenceId: "",
       transcationType: 2,
     });
+    step = "createrazorpayorder";
     const razorpayOrder = await createQunoRazorpayOrder(accessToken, qunoOrder.orderId, {
       amount: amountPaise,
       currency: 0,
@@ -103,6 +151,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "The payment provider returned an incorrect amount." }, { status: 502 });
     }
 
+    step = "CreateUpiIntent";
     const upiIntent = await createQunoUpiIntent(accessToken, {
       orderId: razorpayOrder.orderId,
       contact: phone,
@@ -110,6 +159,7 @@ export async function POST(req: Request) {
     }, totalInr);
 
     const registrationId = qunoOrder.orderId;
+    step = "save registration";
     await createRegistration({
       id: registrationId,
       orderId: razorpayOrder.orderId,
@@ -132,7 +182,7 @@ export async function POST(req: Request) {
     };
     return NextResponse.json(res);
   } catch (err) {
-    console.error("[create-order] Could not create payment order", err);
+    console.error("[create-order] Could not create payment order", { step, error: err });
     return NextResponse.json({ error: "Could not start payment. Please try again." }, { status: 502 });
   }
 }

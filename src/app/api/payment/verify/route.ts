@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { findByOrderId, markPaid } from "@/lib/store";
-import { getQunoOrderDetails, updateQunoPaymentStatus } from "@/lib/quno";
+import {
+  getQunoRazorpayOrderStatusByDbOrderId,
+  updateQunoPaymentStatus,
+} from "@/lib/quno";
 import { isTicketTokenConfigured, makeTicketToken } from "@/lib/ticketToken";
 import { verifySchema } from "@/lib/validations";
 import QRCode from "qrcode";
@@ -26,7 +29,7 @@ export async function POST(req: Request) {
   let body: unknown;
   try {
     body = await req.json();
-  } catch {
+  } catch{
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
   const parsed = verifySchema.safeParse(body);
@@ -50,25 +53,23 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Payment ID does not match this order." }, { status: 400 });
     }
 
-    const providerOrder = await getQunoOrderDetails(accessToken, reg.id);
-    const details = providerOrder.details;
-    const totalOrderAmount = details?.orderBillingDetail?.totalOrderAmount;
-    const paymentDate = details?.paymentDate;
+    const providerStatus = await getQunoRazorpayOrderStatusByDbOrderId(accessToken, reg.id);
     const captured =
-      providerOrder.success
-      && details?.orderId === reg.id
-      && details.orderStatuses?.orderStatus === 7
-      && typeof details.transactionId === "string"
-      && details.transactionId.length > 0
-      && typeof paymentDate === "string"
-      && Number.isFinite(Date.parse(paymentDate))
-      && typeof totalOrderAmount === "number"
-      && Math.round(totalOrderAmount * 100) === reg.amount;
+      providerStatus.success
+      && providerStatus.failureCode === 0
+      && providerStatus.paymentStatus?.toLowerCase() === "captured";
 
     if (!captured) {
+      if (process.env.NODE_ENV !== "production") {
+        console.info("[verify] Quno Razorpay order status", {
+          success: providerStatus.success,
+          paymentStatus: providerStatus.paymentStatus ?? null,
+          failureCode: providerStatus.failureCode ?? null,
+        });
+      }
       return NextResponse.json({
         status: "pending",
-        message: "Quno has not confirmed a matching captured payment yet. Do not pay again; check again shortly.",
+        message: "Quno has not confirmed this Razorpay order as captured yet. Do not pay again; check again shortly.",
       });
     }
 
