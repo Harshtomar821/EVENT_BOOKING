@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import DartSendButton from "@/components/ui/paper-button";
 import { EVENT } from "@/lib/event";
 import { downloadInvoice } from "@/lib/invoice";
 import type { PaidSummary } from "@/types";
@@ -133,13 +134,17 @@ export function RegistrationSuccess({ data, onClose }: { data: PaidSummary; onCl
         </div>
 
         {/* Buttons */}
-        <div className="mt-8 w-full space-y-3 pb-4">
-          <Button
-            className="w-full bg-white text-green-700 shadow-lg hover:bg-white/90"
-            onClick={() => downloadInvoice(data)}
-          >
-            Download Ticket
-          </Button>
+        <div className="mt-8 flex w-full flex-col items-center gap-3 pb-4">
+          <DartSendButton
+            label="Download Ticket"
+            ariaLabel="Download registration ticket PDF"
+            sentLabel="Downloaded"
+            holdMs={1500}
+            theme="dark"
+            className="w-full"
+            onSend={() => downloadInvoice(data)}
+          />
+
           <Button
             variant="outline"
             className="w-full border-white/70 bg-transparent text-white hover:bg-white/15 hover:text-white"
