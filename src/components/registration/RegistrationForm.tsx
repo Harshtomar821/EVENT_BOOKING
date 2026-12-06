@@ -513,8 +513,8 @@ export function RegistrationForm() {
                   }}
                   aria-invalid={!!errors[f.name]}
                   aria-describedby={`${f.name}-error`}
-                  className="h-full border border-white/70 bg-[#242424]/90 px-4 py-3 text-sm text-white placeholder:text-white/75"
-                  {...register(f.name)}
+                  className="h-12 w-full rounded-xl !border-2 !border-[#c5a45e] !bg-[#292929] px-4 py-3 text-sm text-white placeholder:text-white/60 shadow-[0_0_0_1px_rgba(197,164,94,0.15)] transition-all duration-200 focus:!border-[#f2c75c] focus:!ring-2 focus:!ring-[#f2c75c]/25 focus:!outline-none hover:!border-[#e0bd72] disabled:cursor-not-allowed disabled:opacity-50"
+                   {...register(f.name)}
                 />
 
                 <FieldError
