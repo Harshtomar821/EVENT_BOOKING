@@ -493,3 +493,67 @@ export async function updateQunoPaymentStatus(
   };
 }
 
+export type QunoBookingProduct = {
+  productId: string;
+  productVariantId: string;
+  productName: string;
+  productPrice: number;
+  mrp: number;
+  totalStock: number;
+  categoryId: string;
+};
+
+export async function getQunoBookingProduct(accessToken: string): Promise<QunoBookingProduct> {
+  const url = `${QUNO_API}/event/getbookingproduct`;
+
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: "GET",
+      headers: { Authorization: `Bearer ${accessToken}` },
+      cache: "no-store",
+    });
+  } catch {
+    throw new QunoApiError("getbookingproduct", "network");
+  }
+
+  let result: unknown;
+  try {
+    result = await response.json();
+  } catch {
+    throw new QunoApiError("getbookingproduct", "invalid-response", response.status);
+  }
+  if (!response.ok || !result || typeof result !== "object" || Array.isArray(result)) {
+    throw new QunoApiError("getbookingproduct", "http-error", response.status);
+  }
+
+  const payload = result as QunoEnvelope & { products?: Partial<QunoBookingProduct>[] };
+  const product = payload.products?.[0];
+
+  if (
+    payload.success !== true ||
+    !product ||
+    typeof product.productVariantId !== "string" ||
+    typeof product.categoryId !== "string" ||
+    typeof product.productPrice !== "number" ||
+    !Number.isFinite(product.productPrice) ||
+    product.productPrice <= 0
+  ) {
+    throw new QunoApiError(
+      "getbookingproduct",
+      "missing-fields",
+      response.status,
+      payload.errorInfo?.failureCode,
+    );
+  }
+
+  return {
+    productId: product.productId ?? "",
+    productVariantId: product.productVariantId,
+    productName: product.productName ?? "",
+    productPrice: product.productPrice,
+    mrp: product.mrp ?? product.productPrice,
+    totalStock: product.totalStock ?? 0,
+    categoryId: product.categoryId,
+  };
+}

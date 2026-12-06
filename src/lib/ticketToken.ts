@@ -30,8 +30,11 @@ const isTicketPayload = (value: unknown): value is TicketPayload => {
   );
 };
 
+// Apni khud ki random value yahan daal (neeche command hai)
+const TICKET_SECRET = "IycawwAUb5Gs461kP00oh2iv_Czn0oy6hAa1JQQsDNY"; // 32+ random characters
+
 function getSecret() {
-  const secret = process.env.TICKET_SECRET;
+  const secret = TICKET_SECRET;
   if (!secret || Buffer.byteLength(secret, "utf8") < 32) {
     throw new Error("TICKET_SECRET must contain at least 32 characters.");
   }
@@ -39,7 +42,7 @@ function getSecret() {
 }
 
 export function isTicketTokenConfigured() {
-  const secret = process.env.TICKET_SECRET;
+  const secret = TICKET_SECRET;
   return !!secret && Buffer.byteLength(secret, "utf8") >= 32;
 }
 

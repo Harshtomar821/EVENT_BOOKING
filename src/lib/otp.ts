@@ -37,14 +37,15 @@ export function normalizePhone(value: string): string | null {
   return /^[6-9]\d{9}$/.test(nationalNumber) ? nationalNumber : null;
 }
 
-function getOtpSecret(): string {
-  const secret = process.env.OTP_SECRET;
-  if (!secret) {
-    throw new OtpConfigurationError("OTP_SECRET is not configured.");
-  }
-  return secret;
-}
+// Apni khud ki random value yahan daal (neeche command hai)
+const OTP_SECRET = "5b8c9a64d9e6163248aff1e2e3eeab5afd19392dec173487b44b34e17c4b9930"; // 32+ random characters
 
+function getOtpSecret(): string {
+  if (OTP_SECRET.length < 32 || OTP_SECRET.startsWith("PASTE_")) {
+    throw new OtpConfigurationError("OTP secret is not set in lib/otp.ts.");
+  }
+  return OTP_SECRET;
+}
 async function requestQunoOtp(
   endpoint: "sendphoneotp" | "verifyphoneotp" | "resendphoneotp",
   body: Record<string, string>,

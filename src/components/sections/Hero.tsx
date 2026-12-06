@@ -1,14 +1,16 @@
+import type { ReactNode } from "react";
 import Image from "next/image";
 import { CalendarDays, Clock, MapPin, Ticket } from "lucide-react";
 import { buttonClasses } from "@/components/ui/button";
-import { EVENT, DISPLAY_TICKET_PRICE } from "@/lib/event";
+import { EVENT } from "@/lib/event";
 import { formatINR } from "@/lib/utils";
+import { TicketPrice } from "@/components/TicketPrice";
 
-const FACTS = [
-  { icon: CalendarDays, label: EVENT.date },
-  { icon: Clock, label: EVENT.time },
-  { icon: MapPin, label: EVENT.venue },
-  { icon: Ticket, label: `${formatINR(DISPLAY_TICKET_PRICE)} per ticket` },
+const FACTS: { key: string; icon: typeof Ticket; label: ReactNode }[] = [
+  { key: "date", icon: CalendarDays, label: EVENT.date },
+  { key: "time", icon: Clock, label: EVENT.time },
+  { key: "venue", icon: MapPin, label: EVENT.venue },
+  { key: "ticket", icon: Ticket, label: <><TicketPrice /> per ticket</> },
 ];
 
 export function Hero() {
@@ -31,10 +33,10 @@ export function Hero() {
             Learn the fascinating science of body language, live with <strong className="text-foreground">{EVENT.speaker}</strong>.
           </p>
           <ul className="mt-8 grid gap-3 sm:grid-cols-2">
-            {FACTS.map(({ icon: Icon, label }) => (
-              <li key={label} className="flex items-center gap-3 text-sm">
+            {FACTS.map(({ key, icon: Icon, label }) => (
+              <li key={key} className="flex items-center gap-3 text-sm">
                 <span className="grid h-9 w-9 place-items-center rounded-full border border-line bg-card text-gold"><Icon size={16} /></span>
-                {label}
+                <span>{label}</span>
               </li>
             ))}
           </ul>

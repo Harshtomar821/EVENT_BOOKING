@@ -75,7 +75,7 @@ function RegistrationSection() {
   return (
     <section id="register" className="w-full scroll-mt-6">
       <p className="text-2xs font-semibold tracking-[0.25em] text-gold">RESERVE YOUR PASS</p>
-      <h1 className="mt-3 font-display text-2xl font-bold sm:text-3xl lg:text-4xl">Register for the workshop</h1>
+      {/* <h1 className="mt-3 font-display text-2xl font-bold sm:text-3xl lg:text-4xl">t for the workshop</h1> */}
       <p className="mb-6 mt-3 text-sm text-muted">
         Fill in your details below to book your place.
       </p>

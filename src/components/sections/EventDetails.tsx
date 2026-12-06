@@ -1,12 +1,14 @@
+import type { ReactNode } from "react";
 import { CalendarDays, Clock, MapPin, Ticket, UtensilsCrossed } from "lucide-react";
-import { EVENT, DISPLAY_TICKET_PRICE } from "@/lib/event";
+import { EVENT } from "@/lib/event";
 import { formatINR } from "@/lib/utils";
+import { TicketPrice } from "@/components/TicketPrice";
 
-const CARDS = [
+const CARDS: { icon: typeof Ticket; label: string; value: ReactNode }[] = [
   { icon: CalendarDays, label: "Date", value: EVENT.date },
   { icon: Clock, label: "Time", value: EVENT.time },
   { icon: MapPin, label: "Venue", value: EVENT.venue },
-  { icon: Ticket, label: "Ticket", value: formatINR(DISPLAY_TICKET_PRICE) },
+  { icon: Ticket, label: "Ticket", value: <TicketPrice /> },
 ];
 
 export function EventDetails() {
