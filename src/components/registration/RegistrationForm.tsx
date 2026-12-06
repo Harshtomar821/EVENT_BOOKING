@@ -4,23 +4,20 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import toast from "react-hot-toast";
 import { PhoneVerification } from "./PhoneVerification";
-import { Input } from "@/components/ui/input";
+import { AceternityInput } from "@/components/ui/aceternity-input";
 import { Label } from "@/components/ui/label";
 import { PaymentButton } from "./PaymentButton";
 import { RegistrationSuccess } from "./RegistrationSuccess";
 import { Button } from "@/components/ui/button";
 import { QRCodeSVG } from "qrcode.react";
-import { Check, X } from "lucide-react";
+import { Check, X, Plus, Minus } from "lucide-react";
 import { downloadInvoice } from "@/lib/invoice";
 import { registrationSchema, MAX_TICKETS, type RegistrationInput, type RegistrationOutput } from "@/lib/validations";
 import { checkPaymentStatus, startPayment } from "@/lib/payment-client";
 import { DISPLAY_TICKET_PRICE, EVENT } from "@/lib/event";
 import { formatINR } from "@/lib/utils";
 import type { CreateOrderResponse, PaidSummary } from "@/types";
-
-// Shared input styling: darker/visible border, whiter placeholder, readable even when disabled
-const INPUT_CLASS =
-  "!border-white/40 placeholder:!text-white/70 focus-visible:!border-gold disabled:!opacity-80";
+import { ScanDocumentButton } from "@/components/scan-document";
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   return message ? <p id={id} role="alert" className="mt-1.5 text-xs text-red-400">{message}</p> : null;
@@ -255,7 +252,7 @@ export function RegistrationForm() {
             {fields.map((f) => (
               <div key={f.name}>
                 <Label htmlFor={f.name}>{f.label} <span className="text-gold">*</span></Label>
-                <Input
+                <AceternityInput
                   id={f.name}
                   type={f.type}
                   autoComplete={f.autoComplete}
@@ -263,27 +260,66 @@ export function RegistrationForm() {
                   disabled={isSubmitting}
                   aria-invalid={!!errors[f.name]}
                   aria-describedby={`${f.name}-error`}
-                  className={INPUT_CLASS}
+                  className="h-full px-4 py-3 text-sm"
                   {...register(f.name)}
                 />
                 <FieldError id={`${f.name}-error`} message={errors[f.name]?.message} />
               </div>
             ))}
             <div className="sm:col-span-2">
-              <Label htmlFor="tickets">Number of Tickets</Label>
-              <Input
-                id="tickets"
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={MAX_TICKETS}
-                disabled={isSubmitting}
-                aria-invalid={!!errors.tickets}
-                aria-describedby="tickets-error"
-                className={INPUT_CLASS}
-                {...register("tickets", { valueAsNumber: true })}
-              />
+              <Label htmlFor="tickets-count">Number of Tickets</Label>
+
+              <div className="mt-2 flex h-[60px] items-center justify-between rounded-xl border border-white/15 bg-white/[0.045] p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl">
+                <button
+                  type="button"
+                  disabled={tickets <= 1 || isSubmitting}
+                  onClick={() =>
+                    setValue("tickets", Math.max(1, tickets - 1), {
+                      shouldValidate: true,
+                      shouldDirty: true,
+                    })
+                  }
+                  aria-label="Decrease number of tickets"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.06] text-white transition hover:bg-white/15 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
+                >
+                  <Minus size={18} />
+                </button>
+
+                <div className="flex min-w-0 flex-1 flex-col items-center justify-center">
+                  <span
+                    id="tickets-count"
+                    className="text-xl font-semibold tabular-nums text-white"
+                    aria-live="polite"
+                    aria-atomic="true"
+                  >
+                    {tickets}
+                  </span>
+                  <span className="text-[10px] font-medium tracking-[0.18em] text-white/40">
+                    {tickets === 1 ? "TICKET" : "TICKETS"}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={tickets >= MAX_TICKETS || isSubmitting}
+                  onClick={() =>
+                    setValue("tickets", Math.min(MAX_TICKETS, tickets + 1), {
+                      shouldValidate: true,
+                      shouldDirty: true,
+                    })
+                  }
+                  aria-label="Increase number of tickets"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-gold text-black shadow-[0_2px_12px_rgba(214,182,106,0.2)] transition hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
+                >
+                  <Plus size={18} />
+                </button>
+              </div>
+
+              <p className="mt-1.5 text-xs text-white/40">
+                Select between 1 and {MAX_TICKETS} tickets.
+              </p>
               <FieldError id="tickets-error" message={errors.tickets?.message} />
+              <input type="hidden" {...register("tickets", { valueAsNumber: true })} />
             </div>
           </div>
 
@@ -296,7 +332,14 @@ export function RegistrationForm() {
             <p className="mt-3 text-xs text-muted">Each ticket includes {formatINR(EVENT.fnbCredit)} redeemable towards Food &amp; Beverages.</p>
           </div>
 
-          <div className="mt-6"><PaymentButton loading={isSubmitting} /></div>
+         <div className="mt-6">
+     <ScanDocumentButton
+    loading={isSubmitting}
+    disabled={!verified || !!pendingPayment}
+    onClick={handleSubmit(onSubmit)}
+    className="h-auto"
+  />
+</div>
         </fieldset>
       </form>
 
