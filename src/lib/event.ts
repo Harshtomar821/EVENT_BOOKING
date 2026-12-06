@@ -11,4 +11,4 @@ export const EVENT = {
 } as const;
 
 /** Display price only. The server NEVER trusts this value. */
-export const DISPLAY_TICKET_PRICE = Number(process.env.NEXT_PUBLIC_TICKET_PRICE ?? 1099);
+export const DISPLAY_TICKET_PRICE = 1099;

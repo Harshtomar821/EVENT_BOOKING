@@ -42,7 +42,7 @@ const DONE_RESET_DELAY_MS = 1100;
 const SCAN_BAR_TRAVEL = 132;
 
 const LABELS: Record<Status, string> = {
-  idle: "Register",
+  idle: "Book Ticket",
   scanning: "Processing...",
   done: "Done",
 };
@@ -240,7 +240,7 @@ export function ScanDocumentButton({
   loading = false,
   disabled = false,
   className,
-  label = "Register",
+  label = "Book Ticket",
 }: ScanDocumentButtonProps) {
   const [status, setStatus] = useState<Status>("idle");
 

@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { getTicketPriceInr } from "@/lib/pricing";
 import { createRegistration } from "@/lib/store";
 import { isVerificationTokenValid, normalizePhone, OtpConfigurationError } from "@/lib/otp";
 import { registrationSchema } from "@/lib/validations";
@@ -9,6 +8,7 @@ import {
   createQunoRazorpayOrder,
   createQunoUpiIntent,
   createQunoUserProfileAddress,
+  getQunoBookingProduct,
   getQunoShippingAddresses,
   updateQunoUserProfile,
 } from "@/lib/quno";
@@ -84,12 +84,21 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Your Quno login expired. Verify your phone again." }, { status: 401 });
     }
 
-    const ticketPrice = getTicketPriceInr();
+    step = "getbookingproduct";
+    const product = await getQunoBookingProduct(accessToken);
+
+    if (data.tickets > product.totalStock) {
+      return NextResponse.json({ error: "Not enough tickets available." }, { status: 409 });
+    }
+
+    const ticketPrice = product.productPrice;
     const totalInr = ticketPrice * data.tickets;
-    const amountPaise = totalInr * 100;
+    const amountPaise = Math.round(totalInr * 100);
     const receipt = `CART_${Date.now()}`;
+
     step = "UpdateUserProfile";
     await updateQunoUserProfile(accessToken, userId, data.fullName);
+
     step = "getuseraddresses";
     let shippingAddress = (await getQunoShippingAddresses(accessToken, userId))
       .find(isDefaultShippingAddress);
@@ -140,6 +149,7 @@ export async function POST(req: Request) {
       transactionReferenceId: "",
       transcationType: 2,
     });
+
     step = "createrazorpayorder";
     const razorpayOrder = await createQunoRazorpayOrder(accessToken, qunoOrder.orderId, {
       amount: amountPaise,
